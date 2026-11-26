@@ -16,17 +16,18 @@ Compose também não é uma barreira de segurança absoluta.
 
 ## Iniciar localmente
 
-Na raiz do repositório, confirme os pré-requisitos e valide a configuração:
+Na raiz do repositório, confirme os pré-requisitos e valide a configuração. Estes comandos
+Docker são os mesmos no Linux e no PowerShell do Windows:
 
-```powershell
+```sh
 docker version
 docker compose version
 docker compose config --quiet
 ```
 
-Inicie os serviços e confira o estado:
+Inicie os serviços e confira o estado (também funciona no Linux e no PowerShell):
 
-```powershell
+```sh
 docker compose up --build -d
 docker compose ps
 ```
@@ -46,6 +47,15 @@ Cloudflare DNS são opções consideradas para o futuro; nenhum domínio ou DNS 
 configurado.
 
 ## Verificações rápidas
+
+No Linux, use `curl`:
+
+```sh
+curl -i http://127.0.0.1:8080/
+curl -i http://127.0.0.1:8080/health
+```
+
+No PowerShell do Windows, use `curl.exe`:
 
 ```powershell
 curl.exe -i http://127.0.0.1:8080/
