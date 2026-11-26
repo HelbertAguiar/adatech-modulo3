@@ -72,19 +72,48 @@ recuperação está em
 O quickstart também centraliza os passos para ausência de pré-requisitos, porta ocupada,
 resolução de hostname, erro 502, captura de evidências e encerramento dos serviços.
 
-## Arquitetura e CI
+## Arquitetura do projeto
 
-O diagrama, as decisões e os limites da simulação estão em
-[`docs/architecture.md`](docs/architecture.md). O workflow
-`.github/workflows/build.yml` valida e constrói o projeto num runner temporário; isso não
-publica o site nem a imagem num registro. Consulte o histórico do GitHub Actions antes de
-descrever qualquer execução como concluída. O CI também verifica a resposta de erro quando a
+O projeto separa a entrega do conteúdo estático e o recebimento das requisições em dois
+contêineres Nginx, orquestrados pelo Docker Compose. O navegador acessa o proxy reverso,
+que encaminha as requisições ao serviço responsável pelo site.
+
+```mermaid
+flowchart LR
+    navegador["Navegador"] -->|"HTTP · localhost:8080"| proxy["proxy · Nginx · porta 80"]
+    subgraph rede["Rede padrão do Docker Compose"]
+        proxy -->|"HTTP · site:80"| site["site · Nginx · porta 80"]
+        site --> arquivos["index.html e assets/styles.css"]
+    end
+```
+
+| Componente | Responsabilidade |
+| --- | --- |
+| `index.html` e `assets/styles.css` | Definem o conteúdo, o visual e a adaptação da página a diferentes tamanhos de tela, sem JavaScript ou framework de frontend. |
+| `Dockerfile` | Constrói a imagem do serviço `site` a partir de `nginx:stable-alpine`, copiando o HTML, o CSS e a configuração do servidor de origem. |
+| `nginx/site.conf` | Serve os arquivos em `/usr/share/nginx/html`, retorna `404` para caminhos inexistentes e expõe `/health` com resposta `200` e texto `ok`. |
+| `nginx/default.conf` | Configura o serviço `proxy` para encaminhar requisições a `http://site:80`, repassar cabeçalhos de origem e incluir `X-Projeto-Proxy: ativo` nas respostas. É montado no contêiner somente para leitura. |
+| `docker-compose.yml` | Define os serviços, a verificação de saúde, a dependência de inicialização e a porta de acesso local. |
+
+Ao abrir `http://localhost:8080/`, o navegador envia a requisição à porta `8080` do host,
+mapeada para a porta `80` do proxy. O proxy encontra o serviço `site` pelo DNS interno do
+Docker Compose e encaminha a requisição. O Nginx de origem retorna o HTML; o navegador
+solicita o CSS pelo mesmo caminho. As respostas passam novamente pelo proxy.
+
+Apenas o proxy publica uma porta no host, vinculada a `127.0.0.1`. O serviço `site` fica
+acessível pela rede do Compose, sem porta publicada. Na inicialização, o proxy aguarda
+o `site` passar no healthcheck, que consulta `/health` dentro do contêiner. Essa
+verificação indica que o servidor de origem responde, mas não valida todo o conteúdo
+da página nem garante a disponibilidade contínua do proxy.
+
+
+## Integração contínua (CI)
+
+O workflow `.github/workflows/build.yml` valida e constrói o projeto num runner temporário; isso não
+publica o site nem a imagem num registro. O CI também verifica a resposta de erro quando a
 origem para e o retorno do site depois que ela reinicia. A limpeza após falha depende da
 disponibilidade do runner e do daemon Docker.
 
 O Dockerfile usa a tag mutável `nginx:stable-alpine`. A versão e o digest efetivamente
 usados devem ser registrados após uma execução bem-sucedida do Docker; não se presume
 reprodutibilidade idêntica entre builds.
-
-Os dados de contato e categorias são ilustrativos; não representam oferta, disponibilidade,
-preço ou canal de atendimento real.
