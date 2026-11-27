@@ -1,0 +1,47 @@
+flowchart LR
+  subgraph P[Produtores]
+    A([Clientes]) --> E[Sistema de comércio eletrônico]
+    O([Operadores de estoque]) --> S[Sistema de gestão de estoque]
+    E --> PG[Sistema de pagamentos]
+  end
+  E --> OLTP[(PostgreSQL operacional)]
+  S --> OLTP
+  PG --> OLTP
+  OLTP --> I[Coleta batch completa ou incremental]
+  I --> RAW[(Raw / Bronze: lotes originais)]
+  RAW --> ETL[Python: validação e transformação]
+  ETL --> Q[(Quarentena e motivos)]
+  ETL --> C[(Curada / Silver: dados tipados)]
+  C --> W[(DW: dimensões e fatos históricos)]
+  subgraph Gold[Agregada / Gold]
+    MS[Data Mart Comercial]
+    MI[Data Mart de Estoque]
+  end
+  W --> MS
+  W --> MI
+  MS --> BI[Metabase]
+  MI --> BI
+  BI --> GC([Gestores comerciais])
+  BI --> GE([Gestores de estoque])
+  BI --> AN([Analistas])
+  BI --> DI([Diretoria])
+  ENG([Engenheiro de dados]) -. mantém .-> ETL
+  DBA([Administrador de banco]) -. administra .-> W
+  DBA -. administra .-> OLTP
+  ETL -. registra .-> M[(Metadata: lotes, métricas e checkpoints)]
+  I -. registra .-> M
+  subgraph L[Legenda]
+    LA([Ator humano])
+    LS[Processo, sistema ou visão]
+    LD[(Armazenamento)]
+    LF[Origem] -->|Fluxo de dados| LT[Destino]
+    LC[Responsável] -. gestão ou controle .-> LP[Componente]
+  end
+  classDef bronze fill:#f6d7b0,stroke:#936028,color:#222
+  classDef silver fill:#e3e8ef,stroke:#53657a,color:#222
+  classDef gold fill:#ffeb91,stroke:#947400,color:#222
+  classDef database fill:#cce5ff,stroke:#24619c,color:#222
+  class RAW bronze
+  class C silver
+  class MS,MI gold
+  class OLTP,W,M database

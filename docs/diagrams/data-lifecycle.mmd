@@ -1,0 +1,19 @@
+flowchart TD
+  A([Cliente cria pedido]) --> B[OLTP: pedido, itens e pagamentos]
+  B --> C[Coleta: fronteira temporal consistente e UUID do lote]
+  C --> D[(Raw: payload original e metadados)]
+  D --> E{Validar tipos, datas, valores e referencias}
+  E -->|Invalido| Q[(Quarentena com motivo)]
+  E -->|Duplicata exata| DUP[Contabilizar duplicata e preservar Raw]
+  E -->|Valido| F[Normalizar UTC, tipos e textos]
+  F --> G[(Curada e historico de produto)]
+  G --> H[Consolidar pagamentos por pedido]
+  H --> I[Associar dimensoes pela data do evento]
+  I --> J[(Fato: uma linha por item)]
+  J --> K[Validar reconciliacao e publicar transacao]
+  K --> CP[(Atualizar checkpoint e status success)]
+  K --> L[Data Mart Comercial: receita mensal e ticket]
+  L --> M[Dashboard Metabase]
+  M --> N([Gestor decide campanhas e reposicao])
+  K -->|Erro: rollback| FAIL[Status failed sem avancar checkpoint]
+  FAIL -->|Retomar mesmo UUID| D

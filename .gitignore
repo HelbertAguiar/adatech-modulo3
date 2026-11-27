@@ -1,2 +1,8 @@
 /.specify
 /.github/skills
+.env
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.coverage

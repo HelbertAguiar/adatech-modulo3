@@ -1,0 +1,2 @@
+SELECT product_id,product_name,quantity,outbound_30d,observed_days,average_stock_30d,turnover_30d,coverage_days
+FROM mart_inventory.current_stock ORDER BY coverage_days NULLS LAST,product_id;

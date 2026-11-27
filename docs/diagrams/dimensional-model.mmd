@@ -1,0 +1,84 @@
+erDiagram
+  DIM_DATE ||--o{ FACT_SALES : data_pedido
+  DIM_CUSTOMER ||--o{ FACT_SALES : cliente
+  DIM_PRODUCT ||--o{ FACT_SALES : versao_no_pedido
+  DIM_CATEGORY ||--o{ FACT_SALES : categoria
+  DIM_PAYMENT_METHOD ||--o{ FACT_SALES : metodo_consolidado
+  DIM_DATE ||--o{ FACT_INVENTORY_MOVEMENT : data_evento
+  DIM_PRODUCT ||--o{ FACT_INVENTORY_MOVEMENT : versao_no_evento
+  DIM_CATEGORY ||--o{ FACT_INVENTORY_MOVEMENT : categoria
+  DIM_DATE ||--o{ FACT_INVENTORY_SNAPSHOT : data_fechamento
+  DIM_PRODUCT ||--o{ FACT_INVENTORY_SNAPSHOT : versao_no_fechamento
+  DIM_CATEGORY ||--o{ FACT_INVENTORY_SNAPSHOT : categoria
+  DIM_DATE {
+    integer date_key PK
+    date full_date UK
+    integer year
+    integer month
+    integer day
+    integer quarter
+  }
+  DIM_CUSTOMER {
+    bigint customer_key PK
+    bigint customer_id UK
+    text name
+    text city
+    char state
+  }
+  DIM_PRODUCT {
+    bigint product_key PK
+    bigint product_id "chave de negocio"
+    text name
+    bigint category_id "atributo desnormalizado"
+    text category_name
+    numeric price
+    integer min_stock
+    timestamptz valid_from "SCD2 inicio inclusivo"
+    timestamptz valid_to "SCD2 fim exclusivo"
+    boolean is_current
+  }
+  DIM_CATEGORY {
+    bigint category_key PK
+    bigint category_id UK
+    text name
+  }
+  DIM_PAYMENT_METHOD {
+    bigint payment_method_key PK
+    text method UK
+  }
+  FACT_SALES {
+    bigint order_item_id PK "grao: item de pedido"
+    bigint order_id "dimensao degenerada"
+    integer date_key FK
+    bigint customer_key FK
+    bigint product_key FK
+    bigint category_key FK
+    bigint payment_method_key FK
+    integer quantity
+    numeric gross_amount
+    numeric discount_amount
+    numeric net_amount
+    boolean eligible
+    timestamptz ordered_at
+    bigint raw_id "linhagem"
+  }
+  FACT_INVENTORY_MOVEMENT {
+    bigint movement_id PK "grao: movimento"
+    integer date_key FK
+    bigint product_key FK
+    bigint category_key FK
+    bigint order_item_id "referencia operacional opcional"
+    text kind
+    integer quantity
+    integer signed_quantity
+    timestamptz occurred_at
+    bigint raw_id "linhagem"
+  }
+  FACT_INVENTORY_SNAPSHOT {
+    bigint product_id PK "grao: produto e dia"
+    integer date_key PK,FK
+    bigint product_key FK
+    bigint category_key FK
+    integer quantity "semi-aditiva no tempo"
+    integer min_stock
+  }

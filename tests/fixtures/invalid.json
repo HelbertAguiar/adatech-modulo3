@@ -1,0 +1,74 @@
+[
+  {
+    "entity": "order_items",
+    "payload": {
+      "id": null,
+      "order_id": 1,
+      "product_id": 1,
+      "quantity": 1,
+      "unit_price": "10.00",
+      "discount": "0",
+      "updated_at": "2025-12-31T00:00:00Z"
+    }
+  },
+  {
+    "entity": "order_items",
+    "payload": {
+      "id": 999999,
+      "order_id": 1,
+      "product_id": 1,
+      "quantity": 1,
+      "unit_price": "10.00",
+      "discount": "0",
+      "updated_at": "2025-02-30"
+    }
+  },
+  {
+    "entity": "order_items",
+    "payload": {
+      "id": 999999,
+      "order_id": 1,
+      "product_id": 999999,
+      "quantity": 1,
+      "unit_price": "10.00",
+      "discount": "0",
+      "updated_at": "2025-12-31T00:00:00Z"
+    }
+  },
+  {
+    "entity": "order_items",
+    "payload": {
+      "id": 999999,
+      "order_id": 1,
+      "product_id": 1,
+      "quantity": -1,
+      "unit_price": "10.00",
+      "discount": "0",
+      "updated_at": "2025-12-31T00:00:00Z"
+    }
+  },
+  {
+    "entity": "order_items",
+    "payload": {
+      "id": 999999,
+      "order_id": 1,
+      "product_id": 1,
+      "quantity": 1,
+      "unit_price": -5,
+      "discount": "0",
+      "updated_at": "2025-12-31T00:00:00Z"
+    }
+  },
+  {
+    "entity": "order_items",
+    "payload": {
+      "id": 999999,
+      "order_id": 1,
+      "product_id": 1,
+      "quantity": 1,
+      "unit_price": "10.00",
+      "discount": 999,
+      "updated_at": "2025-12-31T00:00:00Z"
+    }
+  }
+]

@@ -1,0 +1,85 @@
+name: novacommerce
+services:
+  operational:
+    image: postgres:16.6-bookworm
+    environment:
+      POSTGRES_DB: ${OLTP_DB:-novacommerce}
+      POSTGRES_USER: ${OLTP_USER:-nova_source}
+      POSTGRES_PASSWORD: ${OLTP_PASSWORD:?Configure .env}
+      TZ: UTC
+    volumes:
+      - operational_data:/var/lib/postgresql/data
+      - ./database/operational:/docker-entrypoint-initdb.d:ro
+    networks: [data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  warehouse:
+    image: postgres:16.6-bookworm
+    environment:
+      POSTGRES_DB: ${DW_DB:-novacommerce_dw}
+      POSTGRES_USER: ${DW_USER:-nova_etl}
+      POSTGRES_PASSWORD: ${DW_PASSWORD:?Configure .env}
+      BI_USER: ${BI_USER:-nova_bi}
+      BI_PASSWORD: ${BI_PASSWORD:?Configure .env}
+      METABASE_DB_PASSWORD: ${METABASE_DB_PASSWORD:?Configure .env}
+      TZ: UTC
+    volumes:
+      - warehouse_data:/var/lib/postgresql/data
+      - ./scripts/init-warehouse.sh:/docker-entrypoint-initdb.d/01-init.sh:ro
+      - ./database/warehouse:/schema:ro
+    networks: [data]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  etl:
+    build: .
+    environment:
+      OLTP_HOST: operational
+      OLTP_DB: ${OLTP_DB:-novacommerce}
+      OLTP_USER: ${OLTP_USER:-nova_source}
+      OLTP_PASSWORD: ${OLTP_PASSWORD:?Configure .env}
+      DW_HOST: warehouse
+      DW_DB: ${DW_DB:-novacommerce_dw}
+      DW_USER: ${DW_USER:-nova_etl}
+      DW_PASSWORD: ${DW_PASSWORD:?Configure .env}
+      SEED: ${SEED:-42}
+      BI_USER: ${BI_USER:-nova_bi}
+      BI_PASSWORD: ${BI_PASSWORD:?Configure .env}
+      METABASE_URL: http://metabase:3000
+      METABASE_ADMIN_EMAIL: ${METABASE_ADMIN_EMAIL:-admin@example.test}
+      METABASE_ADMIN_PASSWORD: ${METABASE_ADMIN_PASSWORD:-}
+    networks: [data]
+    depends_on:
+      operational: {condition: service_healthy}
+      warehouse: {condition: service_healthy}
+  metabase:
+    image: metabase/metabase:v0.51.6
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_HOST: warehouse
+      MB_DB_PORT: 5432
+      MB_DB_DBNAME: metabase
+      MB_DB_USER: metabase_app
+      MB_DB_PASS: ${METABASE_DB_PASSWORD:?Configure .env}
+      JAVA_TIMEZONE: UTC
+    ports: ['127.0.0.1:${METABASE_PORT:-3000}:3000']
+    networks: [data, web]
+    depends_on:
+      warehouse: {condition: service_healthy}
+    healthcheck:
+      test: [CMD-SHELL, 'curl -fsS http://localhost:3000/api/health || exit 1']
+      interval: 20s
+      timeout: 10s
+      retries: 20
+      start_period: 60s
+volumes:
+  operational_data:
+  warehouse_data:
+networks:
+  data: {internal: true}
+  web: {}

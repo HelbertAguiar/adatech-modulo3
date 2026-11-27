@@ -1,0 +1,72 @@
+erDiagram
+  CUSTOMERS ||--o{ ORDERS : realiza
+  CATEGORIES ||--o{ PRODUCTS : classifica
+  ORDERS ||--o{ ORDER_ITEMS : contem
+  PRODUCTS ||--o{ ORDER_ITEMS : vendido
+  ORDERS ||--o{ PAYMENTS : recebe_tentativas
+  PRODUCTS ||--o| STOCK : possui_posicao
+  PRODUCTS ||--o{ INVENTORY_MOVEMENTS : movimenta
+  ORDER_ITEMS o|--o| INVENTORY_MOVEMENTS : origina_saida
+  CUSTOMERS {
+    bigint id PK
+    text name
+    text email UK
+    text city
+    char state
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  CATEGORIES {
+    bigint id PK
+    text name UK
+    timestamptz updated_at
+  }
+  PRODUCTS {
+    bigint id PK
+    bigint category_id FK
+    text name
+    numeric price
+    integer min_stock
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  ORDERS {
+    bigint id PK
+    bigint customer_id FK
+    text status
+    timestamptz ordered_at
+    timestamptz updated_at
+  }
+  ORDER_ITEMS {
+    bigint id PK
+    bigint order_id FK
+    bigint product_id FK
+    integer quantity
+    numeric unit_price
+    numeric discount
+    timestamptz updated_at
+  }
+  PAYMENTS {
+    bigint id PK
+    bigint order_id FK
+    text method
+    text status
+    numeric amount
+    timestamptz paid_at
+    timestamptz updated_at
+  }
+  STOCK {
+    bigint id PK,FK
+    integer quantity
+    timestamptz reference_at
+    timestamptz updated_at
+  }
+  INVENTORY_MOVEMENTS {
+    bigint id PK
+    bigint product_id FK
+    bigint order_item_id FK,UK
+    text kind
+    integer quantity
+    timestamptz occurred_at
+    timestamptz updated_at
+  }
