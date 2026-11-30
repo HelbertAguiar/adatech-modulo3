@@ -8,6 +8,8 @@ Guia_Meu_Negocio_na_Nuvem.md
 especificacao_projeto02.md
 .env*
 secrets/
+certs/
+scripts/
 *.key
 *.pem
 *.log*

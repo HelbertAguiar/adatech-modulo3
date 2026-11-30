@@ -1,6 +1,7 @@
 /.specify
 /.github/skills
 /specs
+/certs/
 .env*
 *.log
 *.tmp

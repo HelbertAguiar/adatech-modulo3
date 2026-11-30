@@ -16,6 +16,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Generate development TLS certificate
+        run: ./scripts/gen-certs.sh
+
       - name: Validate Compose configuration
         run: docker compose config --quiet
 
@@ -29,8 +32,11 @@ jobs:
 
       - name: Check HTTP responses
         run: |
+          # Certificado autoassinado gerado acima: confiado explicitamente, sem --insecure.
+          export CURL_CA_BUNDLE="$PWD/certs/localhost.crt"
+
           for attempt in $(seq 1 30); do
-            if curl --silent --fail http://127.0.0.1:8080/ >/dev/null 2>&1; then
+            if curl --silent --fail https://localhost:8443/ >/dev/null 2>&1; then
               break
             fi
             if [ "$attempt" -eq 30 ]; then
@@ -40,20 +46,31 @@ jobs:
             sleep 2
           done
 
-          curl --silent --show-error --fail http://127.0.0.1:8080/ | grep -q "Rota Livre"
-          curl --silent --show-error --fail http://127.0.0.1:8080/assets/styles.css >/dev/null
-          test "$(curl --silent --show-error --fail http://127.0.0.1:8080/health)" = "ok"
+          curl --silent --show-error --fail https://localhost:8443/ | grep -q "Rota Livre"
+          curl --silent --show-error --fail https://localhost:8443/assets/styles.css >/dev/null
+          test "$(curl --silent --show-error --fail https://localhost:8443/health)" = "ok"
 
           status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
-            http://127.0.0.1:8080/arquivo-inexistente)"
+            https://localhost:8443/arquivo-inexistente)"
           test "$status" = "404"
 
           curl --silent --show-error --dump-header - --output /dev/null \
-            http://127.0.0.1:8080/ | grep -qi '^X-Projeto-Proxy: ativo'
+            https://localhost:8443/ | grep -qi '^X-Projeto-Proxy: ativo'
+
+          # HTTP deve redirecionar para HTTPS.
+          redirect="$(curl --silent --show-error --output /dev/null \
+            --write-out '%{http_code} %{redirect_url}' http://127.0.0.1:8080/pagina?x=1)"
+          test "$redirect" = "301 https://127.0.0.1:8443/pagina?x=1"
+
+          # TLS 1.1 deve ser recusado.
+          if curl --silent --insecure --tls-max 1.1 --output /dev/null https://localhost:8443/; then
+            echo "TLS 1.1 should have been rejected."
+            exit 1
+          fi
 
           docker compose stop site
           response="$(curl --silent --show-error --dump-header - --output /dev/null \
-            --write-out '\n%{http_code}' http://127.0.0.1:8080/)"
+            --write-out '\n%{http_code}' https://localhost:8443/)"
           status="${response##*$'\n'}"
           case "$status" in
             502|504) ;;
@@ -79,7 +96,7 @@ jobs:
 
           docker compose restart proxy
           for attempt in $(seq 1 30); do
-            if curl --silent --fail http://127.0.0.1:8080/ | grep -q "Rota Livre"; then
+            if curl --silent --fail https://localhost:8443/ | grep -q "Rota Livre"; then
               break
             fi
             if [ "$attempt" -eq 30 ]; then
