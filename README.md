@@ -150,14 +150,21 @@ por HTTPS; o proxy descriptografa o tráfego (terminação TLS) e o encaminha, e
 pela rede interna do Compose, ao serviço responsável pelo site.
 
 ```mermaid
-flowchart LR
-    navegador["Navegador"] -->|"HTTPS · localhost:8443"| proxy["proxy · Nginx · portas 443 e 80"]
-    navegador -.->|"HTTP · localhost:8080 · 301 para HTTPS"| proxy
-    certs[("certs/ · certificado autoassinado")] -.->|"somente leitura"| proxy
+flowchart TB
+    navegador["Navegador"]
+    certs[("certs/<br/>certificado autoassinado")]
+
     subgraph rede["Rede padrão do Docker Compose"]
-        proxy -->|"HTTP · site:80"| site["site · Nginx · porta 80"]
-        site --> arquivos["index.html e assets/styles.css"]
+        proxy["<b>proxy</b><br/>Nginx<br/>portas 443 e 80"]
+        site["<b>site</b><br/>Nginx<br/>porta 80"]
+        arquivos["index.html e<br/>assets/styles.css"]
+        proxy -->|"HTTP · site:80"| site
+        site --> arquivos
     end
+
+    navegador -->|"HTTPS<br/>localhost:8443"| proxy
+    navegador -.->|"HTTP · localhost:8080<br/>redireciona (301) para HTTPS"| proxy
+    certs -.->|"montado somente leitura"| proxy
 ```
 
 | Componente | Responsabilidade |
